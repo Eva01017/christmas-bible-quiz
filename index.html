@@ -174,6 +174,20 @@
     .badge-grid{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0;}
     .badge-grid span{border-radius:999px;background:#fff2cf;border:1px solid #e0b45a;color:#7a4a12;padding:5px 11px;font-size:13px;}
 
+    .explain{text-align:left;background:#fffdf5;border:1px solid #e3cda2;border-radius:12px;padding:9px 11px;margin:9px 0;}
+    .explain-title{font-size:13px;color:#8a5a22;letter-spacing:.08em;margin:0 0 5px;font-weight:700;}
+    .explain-row{font-size:13px;line-height:1.5;margin:3px 0;color:#5b432e;}
+    .explain-row b{display:inline-block;min-width:19px;color:#8a5a22;}
+    .explain-row.hit{background:#e7f6ea;border-radius:7px;padding:2px 5px;color:#1f6b46;font-weight:700;}
+    .picked{font-size:13px;color:#8a5a22;margin:2px 0;}
+    .gift-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 4px;}
+    .gift{border:1px solid #e0c68b;background:#fff6dc;border-radius:12px;padding:8px 5px;text-align:center;opacity:.55;filter:grayscale(.7);}
+    .gift.got{opacity:1;filter:none;background:linear-gradient(180deg,#fff3c4,#ffe1a0);box-shadow:0 0 0 2px rgba(230,173,58,.3);}
+    .gift .ico{font-size:26px;line-height:1.2;display:block;}
+    .gift .nm{font-size:12px;font-weight:700;color:#7a4a12;display:block;margin-top:2px;}
+    .gift .need{font-size:11px;color:#946423;display:block;}
+    .gift-top{font-size:14px;font-weight:700;color:#8a5a22;margin:8px 0 0;}
+
     .bit{position:absolute;width:12px;height:12px;pointer-events:none;animation:bitfall linear forwards;}
     @keyframes bitfall{to{transform:translateY(110vh) rotate(720deg);opacity:0;}}
     .floater{position:fixed;transform:translate(-50%,-50%);color:#ffe7a3;font-weight:800;font-size:22px;z-index:10;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.6);animation:floatup .8s ease forwards;}
@@ -192,6 +206,7 @@
       .timerbar{margin:8px 12px 0;}
       .quiz-body{padding:10px 12px 12px;}
       .versebar p{font-size:15px;}
+      .gift-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
     }
   </style>
 </head>
@@ -423,6 +438,142 @@
     hard:{key:"hard",label:"挑战",hearts:3,timer:25,desc:"3 颗爱心 · 每题 25 秒"}
   };
 
+  /* 积分规则：答对 +10，答错 -5（最低 0 分）；过关 +15，本关全对再 +20；通关 +50，全程全对再 +50。满分 475。 */
+  const RULES = {
+    correct:10, wrong:-5, badge:15, levelPerfect:20,
+    finish:50, allPerfect:50,
+    gifts:[
+      {need:80, icon:"🎄", name:"小圣诞树贴纸", desc:"闯过最初的路程"},
+      {need:180, icon:"🔔", name:"圣诞铃铛", desc:"经文记得更牢了"},
+      {need:300, icon:"🧦", name:"满满的圣诞袜", desc:"快要集齐所有星光"},
+      {need:450, icon:"⭐", name:"星光奖杯", desc:"圣诞故事小专家"}
+    ]
+  };
+
+  /* 每题四个选项的详细解析，按 A/B/C/D 顺序；correct 项说明为什么对，其他项说明为什么不合经文。 */
+  const NOTES = {
+    "路加福音 1:30":[
+      "正确。路加福音 1:30 原文就是「马利亚，不要怕！」，天使先安慰惊慌的马利亚。",
+      "经文没有这句话。天使不是叫她躲起来，而是先安慰她「不要怕」。",
+      "经文没有这句话。马利亚是安静地听天使说话，并回答「我是主的使女」。",
+      "经文没有这句话。天使是来报好消息的，不是催她快跑。"
+    ],
+    "路加福音 1:31":[
+      "约翰是施洗约翰的名字（路加福音 1 章另一个故事），不是这位婴孩的名字。",
+      "正确。天使说：「你要怀孕生子，可以给他起名叫耶稣。」",
+      "大卫是约瑟的先祖，不是这位婴孩的名字（路加福音 1:27、32）。",
+      "所罗门是大卫的儿子、后来建殿的君王；这里天使吩咐的名字是耶稣。"
+    ],
+    "马太福音 1:20":[
+      "埃及是后来约瑟带全家逃难去的地方（马太福音 2:13），不是怀孕的来源。",
+      "经文没有这样说。天使明确说孕是「从圣灵来的」。",
+      "星是后来东方博士看见的（马太福音 2:2），和马利亚怀孕没有关系。",
+      "正确。马太福音 1:20：「因他所怀的孕是从圣灵来的。」"
+    ],
+    "马太福音 1:21":[
+      "建造高塔是创世记 11 章巴别塔的事，不是耶稣降生的目的。",
+      "经文没有说耶稣要作埃及的王；他出生在犹太的伯利恒（马太福音 2:1）。",
+      "正确。马太福音 1:21：「因他要将自己的百姓从罪恶里救出来。」",
+      "教人种田是比喻，不是这段经文记载的降生目的。"
+    ],
+    "路加福音 2:1":[
+      "报名上册不是盖房子；经文说的是皇帝下旨登记人口。",
+      "经文没有提到打仗；这是一次人口登记。",
+      "献礼物是后来东方博士做的事（马太福音 2:11），不是皇帝的命令。",
+      "正确。路加福音 2:1：「该撒亚古士督有旨意下来，叫天下人民都报名上册。」"
+    ],
+    "路加福音 2:4":[
+      "伯利恒在内陆，经文也没有提到海。",
+      "天使是在梦中向约瑟显现（马太福音 1:20、2:13），不是在伯利恒等他。",
+      "正确。路加福音 2:4：「因他本是大卫一族一家的人。」",
+      "经文没有提到学校；约瑟是去报名上册。"
+    ],
+    "路加福音 2:7":[
+      "正确。路加福音 2:7：「用布包起来，放在马槽里。」",
+      "经文说的是马槽，不是摇篮；摇篮是后来常见的圣诞画法，不是经文原话。",
+      "经文没有船；马利亚和约瑟是走路从拿撒勒到伯利恒的。",
+      "经文没有树；孩子被放在马槽里。"
+    ],
+    "弥迦书 5:2":[
+      "耶路撒冷是东方博士先到的城（马太福音 2:1），不是先知预言的出生地。",
+      "埃及是约瑟后来逃难的地方（马太福音 2:13），不是预言中的君王出处。",
+      "这段预言没有提到巴比伦。",
+      "正确。弥迦书 5:2 说掌权的要从伯利恒出来；马太福音 2:6 也引用了它。"
+    ],
+    "路加福音 2:8":[
+      "经文没有提到水手；在野地看守羊群的是牧羊人。",
+      "正确。路加福音 2:8：「在伯利恒之野地里有牧羊的人，夜间按着更次看守羊群。」",
+      "经文没有提到士兵在野地看守羊群。",
+      "祭司长后来被希律召去询问（马太福音 2:4），不是在野地看守羊群的人。"
+    ],
+    "路加福音 2:11":[
+      "经文说的是「救主，就是主基督」，不是将军。",
+      "经文没有提到工匠。",
+      "东方来的博士在马太福音里出现，但天使向牧羊人宣告的是救主，不是法师。",
+      "正确。路加福音 2:11：「为你们生了救主，就是主基督。」"
+    ],
+    "路加福音 2:12":[
+      "星是给东方博士看的记号（马太福音 2:2）；给牧羊人的记号是马槽里的婴孩。",
+      "经文没有提到白羊是记号。",
+      "正确。路加福音 2:12：「你们要看见一个婴孩，包着布，卧在马槽里，那就是记号了。」",
+      "经文没有提到新房子或门。"
+    ],
+    "路加福音 2:15":[
+      "正确。路加福音 2:15：「我们往伯利恒去，看看所成的事。」",
+      "他们没有留下来，而是「急忙去了」（路加福音 2:16）。",
+      "经文没有说牧羊人回耶路撒冷。",
+      "去见希律并询问的是东方博士（马太福音 2:1-2），不是牧羊人。"
+    ],
+    "马太福音 2:2":[
+      "鸽子在圣经其他场景出现（如耶稣受洗），但博士在东方看见的不是鸽子。",
+      "彩虹是挪亚方舟后的记号（创世记 9 章），不是这里的经文内容。",
+      "正确。马太福音 2:2：「我们在东方看见他的星，特来拜他。」",
+      "火柱是以色列人出埃及时引导他们的（出埃及记 13:21），不是圣诞故事里的星。"
+    ],
+    "马太福音 2:3":[
+      "正确。马太福音 2:3：「希律王听见了，就心里不安。」",
+      "经文说他不安，不是高兴；他后来还想除灭那孩子（马太福音 2:13）。",
+      "经文没有提到希律困倦。",
+      "他后来派人寻找小孩子（马太福音 2:13、16），可见他非常在意，并非毫不在乎。"
+    ],
+    "马太福音 2:11":[
+      "面包、水、盐都不在博士带来的礼物清单里。",
+      "鸽子、羊羔、牛是利未记里献祭用的动物，不是博士献的礼物。",
+      "衣服、鞋子、帽子都不是经文提到的礼物。",
+      "正确。马太福音 2:11：「拿黄金、乳香、没药为礼物献给他。」"
+    ],
+    "马太福音 2:12":[
+      "他们特意没有照原路回去，因为梦中被主指示不要见希律。",
+      "正确。马太福音 2:12：「就从别的路回本地去了。」",
+      "经文说他们回本地去了，没有说留在伯利恒。",
+      "逃往埃及的是约瑟一家（马太福音 2:13），不是博士。"
+    ],
+    "马太福音 2:13":[
+      "正确。马太福音 2:13：「带着小孩子同他母亲逃往埃及。」",
+      "耶路撒冷是希律所在的城，不是避难的地方。",
+      "加利利的拿撒勒是他们后来回来的住处（马太福音 2:22-23），此时还不是逃难的目的地。",
+      "经文没有提到巴比伦。"
+    ],
+    "马太福音 2:20":[
+      "天使是叫他们离开埃及、回到以色列地，不是往埃及深处去。",
+      "经文没有提到巴比伦。",
+      "经文没有提到走海路。",
+      "正确。马太福音 2:20：「带着小孩子和他母亲往以色列地去。」"
+    ],
+    "马太福音 2:23":[
+      "伯利恒是耶稣出生的城（路加福音 2:7），不是他们后来定居的城。",
+      "经文没有说他们住在耶路撒冷。",
+      "正确。马太福音 2:23：「到了一座城，名叫拿撒勒，就住在那里。」",
+      "他们已经离开埃及，没有住在埃及的城里。"
+    ],
+    "路加福音 2:52":[
+      "经文没有说钱财和名声增长。",
+      "正确。路加福音 2:52：「耶稣的智慧和身量，并神和人喜爱他的心，都一齐增长。」",
+      "经文没有提到力气和速度。",
+      "经文没有提到朋友和礼物。"
+    ]
+  };
+
   const state = {
     scene:"title", difficulty:"normal",
     levelIndex:0, questionIndex:0,
@@ -533,8 +684,10 @@
     document.body.appendChild(el);
     later(()=>el.remove(),820);
   }
-  function bumpScore(n,ev){
-    state.score+=n;
+  function addScore(n,ev){
+    const before=state.score;
+    state.score=clamp(state.score+n,0,100000);
+    const delta=state.score-before;
     const el=document.getElementById("score");
     if(el){
       el.textContent=String(state.score);
@@ -543,8 +696,14 @@
     }
     const x=ev&&ev.clientX?ev.clientX:window.innerWidth/2;
     const y=ev&&ev.clientY?ev.clientY:window.innerHeight/2;
-    floatText(x,y,"+"+n+" ★");
-    burst(x,y,14);
+    const fl=document.createElement("div");
+    fl.className="floater";
+    fl.textContent=(n>0?"+":"")+n+" 分";
+    if(n<0) fl.style.color="#ff9a9a";
+    fl.style.left=x+"px"; fl.style.top=y+"px";
+    document.body.appendChild(fl);
+    later(()=>fl.remove(),820);
+    if(delta>0) burst(x,y,14);
   }
   function renderHearts(){
     const el=document.getElementById("hearts");
@@ -655,7 +814,7 @@
       '<div class="difficulty"><span>选择难度</span><div class="diff-row">'+diffs+'</div>'+
       '<div class="diff-note" id="diffNote">'+cfg().desc+'</div></div>'+
       '<button type="button" class="btn" id="startBtn">开始寻星</button>'+
-      '<p class="small" style="margin-top:14px">每题可以点「看经文」找答案；答对得 ★，答错会少一颗爱心。<br>经文引自圣经和合本（CUVS），题目只考经文明确记载的事。'+(best?"<br>最高纪录："+best+" 星光":"")+"</p>"+
+      '<p class="small" style="margin-top:14px"><strong>积分规则：答对 +'+RULES.correct+' 分，答错 '+RULES.wrong+' 分（最低 0 分），每题可选「看经文」找答案。<br>过关 +'+RULES.badge+' 分、本关全对再 +'+RULES.levelPerfect+' 分；通关 +'+RULES.finish+' 分、全程全对再 +'+RULES.allPerfect+' 分。积分可在结算页换礼物！</strong><br>经文引自圣经和合本（CUVS），题目只考经文明确记载的事。'+(best?"<br>最高纪录："+best+" 分":"")+"</p>"+
       "</div>"+
       '<svg class="pine-row" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">'+
       '<polygon points="0,160 90,28 180,160" fill="#2f6b52"/><polygon points="120,160 220,48 320,160" fill="#3e8162"/>'+
@@ -668,7 +827,7 @@
       '<div class="brand">圣诞寻星记</div>'+
       '<div class="level-dots" aria-label="关卡进度">'+LEVELS.map((l,i)=>'<i class="'+(i<state.levelIndex?"done":i===state.levelIndex?"on":"")+'"></i>').join("")+'</div>'+
       '<div class="spacer"></div>'+
-      '<div class="pill" title="收集星光">★ <b id="score">'+state.score+'</b></div>'+
+      '<div class="pill" title="当前积分（星光）">★ 积分 <b id="score">'+state.score+'</b></div>'+
       '<div class="pill" title="剩余爱心"><span class="hearts" id="hearts"></span></div>'+
       '<button type="button" class="music" id="musicBtn">音乐 ♪</button>'+
       '</header><main class="stage '+(sceneClass||"")+'" id="stage">'+inner+"</main></div>";
@@ -679,7 +838,7 @@
       '<p>很久以前，天使带着好消息来到马利亚面前；约瑟在梦中听见主的声音。约瑟和马利亚走到伯利恒，小耶稣就出生在那里。</p>'+
       '<p class="scripture">「因今天在大卫的城里，为你们生了救主，就是主基督。」</p>'+
       '<p class="ref small">路加福音 2:11</p>'+
-      '<p class="small">五关会依次讲：天使报喜 → 伯利恒之旅 → 牧羊人的好消息 → 星星与博士 → 逃往埃及与回家。<br>答对 +2 星光；连对 3 题还会补回一颗爱心。每关全对另有奖励，闯完五关还有通关礼！</p>'+
+      '<p class="small">五关会依次讲：天使报喜 → 伯利恒之旅 → 牧羊人的好消息 → 星星与博士 → 逃往埃及与回家。<br><strong>答对 +'+RULES.correct+' 分，答错 '+RULES.wrong+' 分</strong>（最低 0 分）；连对 3 题补回一颗爱心。每关过关 +'+RULES.badge+' 分、全对再 +'+RULES.levelPerfect+' 分；通关 +'+RULES.finish+' 分、全程全对再 +'+RULES.allPerfect+' 分。答完每题都会给出详细解释，最后用积分领礼物！</p>'+
       '<button type="button" class="btn" id="goLevel">出发，去看那颗星</button></div>';
   }
 
@@ -714,7 +873,7 @@
   }
 
   function endingHTML(){
-    const max=LEVELS.length*4*2+LEVELS.length*8+20;
+    const max=20*RULES.correct+LEVELS.length*(RULES.badge+RULES.levelPerfect)+RULES.finish+RULES.allPerfect;
     const perfect=state.totalWrong===0;
     let rank,rankLine;
     if(state.score>=Math.round(max*.85)){ rank="圣诞之星"; rankLine="你把圣诞故事记得又准又牢，真了不起！"; }
@@ -723,17 +882,24 @@
     state.lastRank=rank;
     const best=Math.max(readBest(),state.score); writeBest(best);
     const badges=state.badges.map(id=>{const l=LEVELS.find(x=>x.id===id);return "<span>★ "+(l?l.name:id)+"</span>";}).join("");
+    const got=RULES.gifts.filter(g=>state.score>=g.need);
+    const topGift=got.length?got[got.length-1]:null;
+    const nextGift=RULES.gifts.find(g=>state.score<g.need);
+    const gifts=RULES.gifts.map(g=>'<div class="gift'+(state.score>=g.need?" got":"")+'"><span class="ico">'+g.icon+'</span><span class="nm">'+g.name+'</span><span class="need">'+g.need+' 分</span></div>').join("");
     return '<div class="ending"><div class="art">'+artSVG("star")+"</div>"+
       '<div class="ending-copy"><p class="eyebrow">闯关完成</p><h2>'+rank+"</h2>"+
       '<p class="scripture keyverse">「在至高之处荣耀归与神！在地上平安归与他所喜悦的人！」</p>'+
       '<p class="small">路加福音 2:14</p>'+
       '<p>'+rankLine+"</p>"+
-      '<div class="score-hero"><b>'+state.score+"</b><div>星光 · 最高纪录 "+best+"</div></div>"+
+      '<div class="score-hero"><b>'+state.score+'</b><div>积分 · 满分 '+max+' · 最高纪录 '+best+'</div></div>'+
       '<p class="small">关卡徽章 '+state.badges.length+" / "+LEVELS.length+"　·　答错 "+state.totalWrong+" 题　·　剩余爱心 "+state.hearts+"</p>"+
       '<div class="badge-grid">'+(badges||"<span>还没有徽章</span>")+"</div>"+
-      (perfect?'<p class="badge-line" style="color:#7a4a12;border-color:#c99334">🌟 全对小天使 · 额外奖励 +10</p>':"")+
+      (perfect?'<p class="badge-line" style="color:#7a4a12;border-color:#c99334">🌟 全对小天使 · 全程全对额外 +'+RULES.allPerfect+' 分</p>':"")+
+      '<p class="gift-top">🎁 礼物区：'+(topGift?"已领取「"+topGift.name+"」":"再积几分就能领第一份礼物")+"</p>"+
+      '<div class="gift-grid">'+gifts+"</div>"+
+      '<p class="small">'+(nextGift?"再得 "+(nextGift.need-state.score)+" 分，解锁「"+nextGift.name+"」":(topGift?topGift.name+"： "+topGift.desc+"　·　所有礼物都集齐啦！":""))+"</p>"+
       '<button type="button" class="btn" id="replay">再玩一次</button>'+
-      '<p class="small" style="margin-top:10px">经文引自圣经和合本（CUVS）。圣经没有记载耶稣诞生的具体日期；12 月 25 日是后来教会约定庆祝圣诞的日子。</p>'+
+      '<p class="small" style="margin-top:10px">答对 +'+RULES.correct+' 分，答错 '+RULES.wrong+' 分；每题下方都有逐项详细解释。经文引自圣经和合本（CUVS）。圣经没有记载耶稣诞生的具体日期；12 月 25 日是后来教会约定庆祝圣诞的日子。</p>'+
       "</div></div>";
   }
 
@@ -841,13 +1007,14 @@
 
     if(ok){
       state.streak+=1;
-      bumpScore(2,ev);
+      addScore(RULES.correct,ev);
       chime(740+Math.random()*140,.26);
       if(state.streak>0&&state.streak%3===0&&state.hearts<cfg().hearts){
         state.hearts+=1; heartBack=true; renderHearts(); later(()=>chime(1040,.34),160);
       }
     }else{
       state.hearts-=1; state.totalWrong+=1; state.wrongInLevel+=1; state.streak=0;
+      addScore(RULES.wrong,ev);
       renderHearts();
       sadTone();
       if(stage){stage.classList.remove("shake");void stage.offsetWidth;stage.classList.add("shake");}
@@ -860,14 +1027,22 @@
     if(!stage) return;
     const ov=document.createElement("div");
     ov.className="overlay";
-    const prize=ok?(heartBack?"答对啦！连对三题，爱心补回一颗！+2 ★":"答对啦！+2 ★"):(timedOut?"时间到啦，少一颗爱心。":"再想一想，少一颗爱心。");
-    const choices=q.choices.map((c,idx)=>("ABCD"[idx])+". "+c).join("　");
+    const prize=ok
+      ? (heartBack?"答对啦！+"+RULES.correct+" 分，连对三题还补回一颗爱心！":"答对啦！+"+RULES.correct+" 分！")
+      : (timedOut?"时间到啦，扣 "+Math.abs(RULES.wrong)+" 分，少一颗爱心。":"答错了，扣 "+Math.abs(RULES.wrong)+" 分，少一颗爱心。");
+    const notes=NOTES[q.ref]||[];
+    const picked=timedOut?"你这次没有作答":("你选了："+("ABCD"[i])+". "+q.choices[i]);
+    const rows=q.choices.map((c,idx)=>{
+      const hit=idx===q.answer;
+      return '<p class="explain-row'+(hit?" hit":"")+'"><b>'+("ABCD"[idx])+".</b> "+c+" — "+(notes[idx]||"")+"</p>";
+    }).join("");
     ov.innerHTML='<div class="overlay-card"><p class="big">'+(ok?"⭐":"🎁")+"</p>"+
-      '<h2>'+(ok?"真棒！":"没关系，看经文")+"</h2>"+
+      '<h2>'+(ok?"真棒！":"没关系，看解释")+"</h2>"+
+      '<p class="picked">'+picked+"</p>"+
       '<p><strong>'+prize+"</strong></p>"+
       '<p class="scripture" style="font-size:17px">'+q.verse+"</p>"+
       '<p class="small">'+q.ref+"</p>"+
-      '<p class="small">'+q.why+"</p>"+
+      '<div class="explain"><p class="explain-title">📖 详细解释（逐项说明）</p>'+rows+"</div>"+
       '<p class="small">正确答案：'+("ABCD"[q.answer])+" · "+q.choices[q.answer]+"</p>"+
       '<button type="button" class="btn" id="fbNext">'+(ok?"下一题":"记住了，继续")+" →</button>"+
       (state.hearts<=0?'<button type="button" class="btn ghost" id="fbRetry">重试本关</button>':"")+
@@ -901,17 +1076,18 @@
       const btn=document.getElementById("actionStar");
       if(btn) btn.disabled=true;
       if(!state.badges.includes(lv.id)) state.badges.push(lv.id);
-      bumpScore(3+(state.wrongInLevel===0?5:0),e);
+      addScore(RULES.badge+(state.wrongInLevel===0?RULES.levelPerfect:0),e);
       chimeChord();
       const art=document.getElementById("sceneArt");
       if(art) art.style.filter="drop-shadow(0 0 22px rgba(255,224,138,.9))";
       const slot=document.getElementById("sceneNext");
       if(slot){
-        slot.innerHTML='<p class="badge-line">★ 获得徽章：'+lv.name+"</p>"+
+        const gain=RULES.badge+(state.wrongInLevel===0?RULES.levelPerfect:0);
+        slot.innerHTML='<p class="badge-line">★ 获得徽章：'+lv.name+"　+"+gain+" 分"+(state.wrongInLevel===0?"（本关全对）":"")+"</p>"+
           '<button type="button" class="btn" id="sceneGo">'+(state.levelIndex===LEVELS.length-1?"看看我的成绩":"下一关")+" →</button>";
         on("sceneGo","click",()=>{
           if(state.levelIndex===LEVELS.length-1){
-            state.score+=10+(state.totalWrong===0?10:0);
+            addScore(RULES.finish+(state.totalWrong===0?RULES.allPerfect:0),{clientX:window.innerWidth/2,clientY:window.innerHeight/2});
             setScene("ending");
           }else startLevel(state.levelIndex+1);
         });
