@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1b33">
+  <meta name="description" content="圣诞寻星记——儿童圣经知识闯关小游戏。根据路加福音、马太福音中圣诞故事的经文出题，闯关、收集星光、赢取徽章。">
+  <title>圣诞寻星记 · 圣经知识闯关</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,5 62,36 96,36 68,56 78,90 50,70 22,90 32,56 4,36 38,36' fill='%23ffd76a'/%3E%3C/svg%3E">
+  <style>
+    :root{
+      --ink:#2b1b12;
+      --cream:#fff8ee;
+      --gold:#ffe08a;
+      --gold-deep:#a87422;
+      --red:#e05c5c;
+      --green:#2f9b74;
+      --night:#0d1b33;
+    }
+    *{box-sizing:border-box;}
+    html,body{margin:0;padding:0;}
+    html{font-size:18px;}
+    body{
+      min-height:100vh;min-height:100dvh;
+      color:var(--cream);
+      font-family:"PingFang SC","Microsoft YaHei","微软雅黑","Noto Sans CJK SC",sans-serif;
+      background:
+        radial-gradient(900px 460px at 50% -12%,rgba(255,214,120,.18),transparent 62%),
+        radial-gradient(620px 380px at 88% 18%,rgba(120,190,255,.12),transparent 70%),
+        linear-gradient(180deg,#0b1730 0%,#173c53 52%,#2b5d5a 100%);
+      color-scheme:dark;
+      overflow-x:hidden;
+    }
+    body.reduce *,body.reduce *::before,body.reduce *::after{animation:none!important;transition:none!important;}
+    button{font:inherit;cursor:pointer;}
+    input{font:inherit;}
+    p{margin:.4em 0;}
+    h1,h2,h3,.brand{font-family:"STXinwei","华文新魏","KaiTi","楷体","Noto Serif CJK SC",serif;font-weight:400;margin:0;}
+    ::selection{background:#e7b84a;color:var(--ink);}
+    :focus-visible{outline:3px solid var(--gold);outline-offset:3px;}
+    [hidden]{display:none!important;}
+
+    .sky,#snow,.confetti-layer{position:fixed;inset:0;pointer-events:none;}
+    .sky{z-index:0;}
+    #snow{z-index:1;width:100%;height:100%;}
+    .confetti-layer{z-index:9;overflow:hidden;}
+    #app{position:relative;z-index:2;}
+    #starfield{position:absolute;left:0;top:0;width:1px;height:1px;border-radius:50%;background:#fff;}
+    .tw{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff;animation:twinkle 3.6s ease-in-out infinite;}
+    .tw:nth-child(odd){animation-delay:-1.5s;}
+    @keyframes twinkle{50%{opacity:.22;}}
+    .sky::after{content:"";position:absolute;inset:-20%;background:radial-gradient(500px 260px at 18% 12%,rgba(120,190,255,.12),transparent 70%),radial-gradient(420px 300px at 84% 20%,rgba(255,190,110,.12),transparent 70%);animation:aurora 26s ease-in-out infinite alternate;}
+    @keyframes aurora{from{transform:translate3d(-2%,-1%,0) scale(1);opacity:.55;}to{transform:translate3d(3%,2%,0) scale(1.08);opacity:1;}}
+    .meteor{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff7cf;box-shadow:0 0 6px #ffd76a;opacity:0;animation:meteor 9s linear infinite;}
+    .meteor::after{content:"";position:absolute;right:0;top:50%;width:96px;height:1px;transform:translateY(-50%);background:linear-gradient(90deg,rgba(255,215,106,0),rgba(255,247,207,.95));}
+    .meteor.m1{top:8%;left:78%;animation-delay:1.4s;}
+    .meteor.m2{top:22%;left:92%;animation-delay:4.6s;animation-duration:11s;}
+    @keyframes meteor{0%{transform:translate3d(0,0,0);opacity:0;}8%{opacity:1;}30%{transform:translate3d(-190px,125px,0);opacity:1;}42%{transform:translate3d(-268px,178px,0);opacity:0;}100%{transform:translate3d(-360px,240px,0);opacity:0;}}
+
+    .scripture{font-family:"KaiTi","楷体","STKaiti","华文楷体","Noto Serif CJK SC",serif;line-height:1.65;}
+    .btn{border:0;border-radius:999px;padding:12px 26px;background:linear-gradient(180deg,#ffe7aa,#e6ad3a);color:#3a2508;font-weight:700;letter-spacing:.06em;box-shadow:0 7px 0 var(--gold-deep),0 12px 24px rgba(0,0,0,.25);min-height:48px;}
+    .btn:active{transform:translateY(4px);box-shadow:0 3px 0 var(--gold-deep);}
+    .btn.ghost{border:1px solid rgba(255,224,160,.5);background:rgba(8,16,32,.42);color:#ffe7a8;box-shadow:none;}
+    .btn.ghost:active{transform:translateY(2px);}
+    .music{border:1px solid rgba(255,224,160,.42);background:rgba(8,16,32,.45);color:#ffe7a8;border-radius:999px;padding:8px 14px;min-height:44px;}
+    .small{font-size:13px;color:rgba(255,244,220,.78);line-height:1.55;}
+    .reading .small,.overlay-card .small,.ending-copy .small,.scene-note.small{color:#6b4a2c;}
+    .overlay-card .scripture,.ending-copy .scripture{color:#5d3a20;}
+
+    /* ---------- title ---------- */
+    .title-wrap{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:28px 16px 130px;position:relative;}
+    .title-card{width:min(640px,100%);text-align:center;position:relative;z-index:1;}
+    .title-card .music{position:absolute;top:0;right:0;}
+    .star-wrap{width:150px;height:150px;margin:6px auto 0;display:grid;place-items:center;position:relative;color:var(--gold);}
+    .star-wrap .rays{position:absolute;inset:-34px;background:repeating-conic-gradient(from 0deg,rgba(255,220,140,0) 0 8deg,rgba(255,220,140,.8) 9deg 12deg,rgba(255,220,140,0) 13deg 45deg);-webkit-mask:radial-gradient(circle,transparent 0 24%,#000 38% 60%,transparent 70%);mask:radial-gradient(circle,transparent 0 24%,#000 38% 60%,transparent 70%);animation:spin 32s linear infinite;}
+    .star-wrap .svg-star{width:108px;height:108px;filter:drop-shadow(0 0 16px rgba(255,210,110,.9));animation:pulse 2.8s ease-in-out infinite;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    @keyframes pulse{50%{transform:scale(1.06);filter:drop-shadow(0 0 26px rgba(255,226,150,1));}}
+    .eyebrow{letter-spacing:.22em;font-size:13px;color:#e7c98a;margin:8px 0 4px;}
+    h1{font-size:clamp(50px,9vw,82px);color:#ffe7a8;letter-spacing:.1em;text-shadow:0 8px 28px rgba(0,0,0,.36);}
+    .lede{margin:8px 0 0;color:#f3e6c8;}
+    .title-card blockquote{margin:18px auto 10px;text-align:left;background:rgba(246,236,212,.96);color:var(--ink);border-radius:18px;padding:15px 18px 11px;}
+    .title-card blockquote p{margin:0;font-size:20px;}
+    .title-card blockquote footer{margin-top:8px;font-size:13px;letter-spacing:.1em;color:#8a5a22;}
+    .difficulty{margin-top:14px;}
+    .difficulty>span{font-size:13px;color:#e7c98a;letter-spacing:.12em;}
+    .diff-row{display:flex;gap:8px;justify-content:center;margin-top:6px;flex-wrap:wrap;}
+    .diff{border:1px solid rgba(255,224,160,.4);background:rgba(8,16,32,.42);color:#ffe7a8;border-radius:999px;padding:7px 16px;min-height:42px;}
+    .diff.on{background:linear-gradient(180deg,#ffe7aa,#e6ad3a);color:#3a2508;font-weight:700;}
+    .diff-note{font-size:13px;color:#e7c98a;margin-top:6px;min-height:20px;}
+    .pine-row{position:absolute;left:0;right:0;bottom:0;width:100%;height:140px;z-index:0;overflow:hidden;}
+
+    /* ---------- shared shell ---------- */
+    .game{width:min(1000px,100%);margin:0 auto;min-height:100vh;min-height:100dvh;padding:14px 14px 18px;display:flex;flex-direction:column;gap:12px;}
+    .topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:50px;}
+    .brand{font-size:clamp(22px,3vw,30px);color:#ffe7a8;letter-spacing:.08em;text-shadow:0 2px 10px rgba(0,0,0,.4);}
+    .spacer{flex:1;}
+    .pill{border:1px solid rgba(255,224,160,.4);background:rgba(8,16,32,.45);color:#ffe7a8;border-radius:999px;padding:7px 13px;display:inline-flex;align-items:center;gap:6px;min-height:42px;}
+    .pill b{font-weight:800;}
+    .pill.pop{animation:pop .35s ease;}
+    @keyframes pop{40%{transform:scale(1.12);}}
+    .hearts{letter-spacing:2px;font-size:19px;color:#ff8a8a;}
+    .hearts .off{color:rgba(255,255,255,.24);}
+    .level-dots{display:flex;gap:7px;align-items:center;}
+    .level-dots i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.24);display:block;border:1px solid rgba(255,255,255,.2);}
+    .level-dots i.done{background:#ffe7a8;border-color:#ffe7a8;}
+    .level-dots i.on{background:#e05c5c;border-color:#ffd0d0;box-shadow:0 0 10px #e05c5c;transform:scale(1.18);}
+
+    .stage{position:relative;flex:1;min-height:420px;border-radius:22px;overflow:hidden;border:3px solid rgba(240,210,150,.38);box-shadow:0 18px 40px rgba(0,0,0,.28),inset 0 0 0 1px rgba(0,0,0,.22);background:rgba(9,20,38,.62);}
+    .stage.scene-angel{background:radial-gradient(circle at 72% 20%,rgba(255,224,150,.35),transparent 32%),linear-gradient(180deg,#1b3152,#4b6a72);}
+    .stage.scene-manger{background:radial-gradient(circle at 50% 62%,rgba(255,190,100,.3),transparent 38%),linear-gradient(180deg,#2b2f45,#6a5238 60%,#463424);}
+    .stage.scene-field{background:linear-gradient(180deg,#142f4d 0%,#2f6a6a 46%,#4d7f57 47%,#2f5d3f 100%);}
+    .stage.scene-star{background:radial-gradient(circle at 66% 16%,rgba(255,224,150,.4),transparent 20%),linear-gradient(180deg,#1a2344,#4a3d63 60%,#6d5a4d);}
+    .stage.scene-home{background:radial-gradient(circle at 22% 18%,rgba(255,214,140,.3),transparent 24%),linear-gradient(180deg,#26385a,#a0714e 62%,#7c5a3c);}
+    .stage.scene-quiz{background:radial-gradient(circle at 50% -20%,rgba(255,220,150,.2),transparent 55%),linear-gradient(180deg,#132a49 0%,#20445b 100%);}
+    .stage.scene-end{background:radial-gradient(circle at 50% -10%,rgba(255,224,150,.35),transparent 50%),linear-gradient(180deg,#16304d,#2f6d68 60%,#b58d52);}
+
+    .reading{margin:16px;height:calc(100% - 32px);overflow:auto;background:rgba(246,236,212,.96);color:var(--ink);border-radius:18px;padding:22px;display:flex;flex-direction:column;justify-content:center;}
+    .reading h2,.ending-copy h2,.overlay-card h2,.scene-card h2{font-size:clamp(28px,4vw,40px);color:#6b3a22;text-align:center;letter-spacing:.08em;}
+    .reading .eyebrow,.scene-card .eyebrow{color:#a06a2c;text-align:center;}
+    .reading .btn,.scene-card .btn,.ending-copy .btn,.overlay-card .btn{display:block;margin:14px auto 4px;}
+
+    .scene-card{position:absolute;inset:0;overflow:auto;display:grid;grid-template-rows:auto 1fr auto auto;align-items:center;padding:14px 16px 16px;text-align:center;}
+    .scene-card h2{color:#ffe7a8;text-shadow:0 2px 8px rgba(0,0,0,.4);}
+    .scene-card .eyebrow{color:#f0d29a;}
+    .scene-art{display:grid;place-items:center;min-height:150px;}
+    .scene-art svg{width:min(520px,94%);max-height:290px;height:auto;display:block;filter:drop-shadow(0 12px 18px rgba(0,0,0,.28));border-radius:14px;}
+    .scene-copy{max-width:680px;margin:0 auto;font-size:16px;line-height:1.65;text-shadow:0 2px 6px rgba(0,0,0,.4);}
+    .scene-note{font-size:13px;color:#ffe7a8;opacity:.9;max-width:680px;margin:0 auto;line-height:1.5;}
+    .action-star{border:0;background:transparent;color:var(--gold);filter:drop-shadow(0 0 12px #ffd76a);animation:pulse 1.7s ease-in-out infinite;padding:0;width:56px;height:56px;margin:0 auto;}
+    .action-star svg{width:100%;height:100%;display:block;}
+
+    /* ---------- quiz ---------- */
+    .quiz-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px 0;}
+    .quiz-head h2{font-size:clamp(24px,3.6vw,34px);color:#ffe7a8;}
+    .qcount{font-size:14px;color:#e7c98a;letter-spacing:.1em;}
+    .timerbar{height:8px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden;margin:8px 16px 0;border:1px solid rgba(255,236,190,.3);}
+    .timerbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffe7aa,#e6ad3a);transition:width .1s linear;}
+    .timerbar.low i{background:linear-gradient(90deg,#ff9a9a,#e05c5c);}
+    .quiz-body{position:absolute;inset:0;display:flex;flex-direction:column;padding:12px 16px 16px;overflow:auto;}
+    .versebar{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;background:rgba(246,236,212,.96);color:var(--ink);border-radius:14px;padding:10px 13px;}
+    .versebar .tag{font-size:12px;letter-spacing:.16em;color:#8a5a22;padding-top:5px;}
+    .versebar p{margin:0;font-size:16px;}
+    .versebar .ref{font-size:12px;color:#8a5a22;margin-top:4px;}
+    .verse-toggle{align-self:flex-start;margin:8px 0 0;padding:6px 13px;font-size:13px;}
+    .question-box{background:rgba(8,18,36,.62);border:1px solid rgba(255,224,160,.3);border-radius:16px;padding:14px 16px;margin-top:10px;}
+    .qtag{display:inline-block;font-size:12px;letter-spacing:.14em;color:#e7c98a;margin-bottom:4px;}
+    .qtext{font-size:clamp(18px,2.6vw,25px);line-height:1.5;margin:0;font-weight:700;color:#fff8ee;}
+    .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;}
+    .choice{display:flex;align-items:center;gap:10px;text-align:left;border:2px solid rgba(255,224,160,.35);background:rgba(255,248,230,.96);color:var(--ink);border-radius:14px;padding:11px 13px;min-height:62px;font-size:16px;font-weight:600;line-height:1.35;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;}
+    .choice:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(0,0,0,.25);border-color:#e6ad3a;}
+    .choice .key{flex:0 0 30px;height:30px;border-radius:50%;background:#ffe7a8;display:grid;place-items:center;font-weight:800;color:#6a4212;}
+    .choice.correct{border-color:#2f9b74;background:#dff5e9;box-shadow:0 0 0 3px rgba(47,155,116,.35);}
+    .choice.wrong{border-color:#e05c5c;background:#ffe3e3;box-shadow:0 0 0 3px rgba(224,92,92,.3);}
+    .choice.dim{opacity:.5;}
+    .quiz-foot{margin-top:auto;padding-top:10px;text-align:center;}
+
+    .overlay{position:absolute;inset:0;background:rgba(6,12,24,.72);display:grid;place-items:center;z-index:7;padding:16px;backdrop-filter:blur(3px);}
+    .overlay-card{width:min(520px,100%);max-height:94%;overflow:auto;background:linear-gradient(180deg,#f8efd8,#ead9b4);color:var(--ink);border-radius:18px;padding:20px 18px 16px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4);}
+    .overlay-card .big{font-size:44px;line-height:1.1;margin:0 0 4px;}
+    .overlay-card h2{font-size:clamp(26px,4vw,36px);}
+    .overlay-card p{line-height:1.6;}
+    .badge-line{display:inline-block;margin:8px 0 2px;border:1px solid rgba(255,215,106,.7);background:rgba(255,215,106,.2);color:#ffe7a8;border-radius:999px;padding:6px 14px;font-size:14px;}
+    .stage.shake{animation:shake .3s linear;}
+    @keyframes shake{20%{transform:translateX(-6px);}40%{transform:translateX(6px);}60%{transform:translateX(-4px);}80%{transform:translateX(4px);}}
+
+    .ending{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:16px;text-align:center;}
+    .ending .art{width:min(560px,96%);}
+    .ending .art svg{width:100%;height:auto;max-height:250px;filter:drop-shadow(0 10px 16px rgba(0,0,0,.3));}
+    .ending-copy{background:rgba(246,236,212,.96);color:var(--ink);border-radius:16px;padding:14px 18px 18px;width:min(680px,100%);margin-top:8px;}
+    .ending-copy h2{font-size:clamp(28px,4vw,40px);}
+    .keyverse{font-size:19px;color:#7a2e24;margin:8px 0 0;}
+    .score-hero b{font-family:"STXinwei","华文新魏","KaiTi","楷体",serif;font-size:54px;font-weight:400;color:#a06a2c;line-height:1;}
+    .badge-grid{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0;}
+    .badge-grid span{border-radius:999px;background:#fff2cf;border:1px solid #e0b45a;color:#7a4a12;padding:5px 11px;font-size:13px;}
+
+    .bit{position:absolute;width:12px;height:12px;pointer-events:none;animation:bitfall linear forwards;}
+    @keyframes bitfall{to{transform:translateY(110vh) rotate(720deg);opacity:0;}}
+    .floater{position:fixed;transform:translate(-50%,-50%);color:#ffe7a3;font-weight:800;font-size:22px;z-index:10;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.6);animation:floatup .8s ease forwards;}
+    @keyframes floatup{to{transform:translate(-50%,-190%);opacity:0;}}
+
+    @media(max-width:720px){
+      html{font-size:16px;}
+      .title-card .music{position:fixed;top:12px;right:12px;z-index:6;}
+      .game{padding:10px 10px 14px;gap:8px;}
+      .brand{font-size:20px;}
+      .choices{grid-template-columns:1fr;gap:8px;}
+      .choice{min-height:54px;font-size:15px;}
+      .stage{min-height:380px;}
+      .scene-art svg{max-height:210px;}
+      .quiz-head{padding:10px 12px 0;}
+      .timerbar{margin:8px 12px 0;}
+      .quiz-body{padding:10px 12px 12px;}
+      .versebar p{font-size:15px;}
+    }
+  </style>
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <div id="starfield"></div>
+    <div id="twinkles"></div>
+    <i class="tw" style="left:12%;top:16%"></i>
+    <i class="tw" style="left:28%;top:8%"></i>
+    <i class="tw" style="left:63%;top:12%"></i>
+    <i class="tw" style="left:78%;top:22%"></i>
+    <i class="tw" style="left:88%;top:9%"></i>
+    <i class="meteor m1"></i>
+    <i class="meteor m2"></i>
+  </div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div id="confetti" class="confetti-layer" aria-hidden="true"></div>
+  <div id="app"></div>
+
+  <script>
+  "use strict";
+
+  /* ============================ 题目数据 ============================
+     所有经文均对照圣经和合本（CUVS）核对；题目只考圣经明确记载的内容。
+  ==================================================================== */
+  const LEVELS = [
+    {
+      id:"l1", name:"天使报喜", chapter:"路加福音 1 章 · 马太福音 1 章",
+      scene:"scene-angel", art:"angel", action:"点亮报喜的星光",
+      actionText:"天使加百列把好消息带给马利亚。点一点那颗星，让报喜的光亮起来！",
+      questions:[
+        {
+          ref:"路加福音 1:30",
+          verse:"天使对他说：马利亚，不要怕！你在神面前已经蒙恩了。",
+          q:"天使加百列来到马利亚面前，先对她说什么？",
+          choices:["马利亚，不要怕！","马利亚，快躲起来！","马利亚，别玩了！","马利亚，快跑！"],
+          answer:0,
+          why:"马利亚很惊慌，天使先安慰她「不要怕」，因为她已经蒙恩了。"
+        },
+        {
+          ref:"路加福音 1:31",
+          verse:"你要怀孕生子，可以给他起名叫耶稣。",
+          q:"天使告诉马利亚，这个孩子要叫什么名字？",
+          choices:["约翰","耶稣","大卫","所罗门"],
+          answer:1,
+          why:"经文说：「可以给他起名叫耶稣。」"
+        },
+        {
+          ref:"马太福音 1:20",
+          verse:"大卫的子孙约瑟，不要怕！只管娶过你的妻子马利亚来，因他所怀的孕是从圣灵来的。",
+          q:"约瑟梦见天使，天使说马利亚所怀的孕是从哪里来的？",
+          choices:["从埃及来的","从祭司那里来的","从星上来的","从圣灵来的"],
+          answer:3,
+          why:"天使说，马利亚所怀的孕是「从圣灵来的」。"
+        },
+        {
+          ref:"马太福音 1:21",
+          verse:"他将要生一个儿子，你要给他起名叫耶稣，因他要将自己的百姓从罪恶里救出来。",
+          q:"耶稣要来做什么？",
+          choices:["建造一座高塔","作埃及的王","将自己的百姓从罪恶里救出来","教人种田"],
+          answer:2,
+          why:"马太福音 1:21 说，他要「将自己的百姓从罪恶里救出来」。"
+        }
+      ]
+    },
+    {
+      id:"l2", name:"伯利恒之旅", chapter:"路加福音 2 章 · 弥迦书 5 章",
+      scene:"scene-manger", art:"manger", action:"把小婴孩安放在马槽里",
+      actionText:"约瑟和马利亚到了伯利恒，客店里没有地方。点一点马槽，看看小婴孩躺在哪里。",
+      questions:[
+        {
+          ref:"路加福音 2:1",
+          verse:"当那些日子，该撒亚古士督有旨意下来，叫天下人民都报名上册。",
+          q:"皇帝亚古士督下旨，要天下的人做什么？",
+          choices:["盖房子","去打仗","献上礼物","报名上册"],
+          answer:3,
+          why:"经文说，天下人民都要「报名上册」。"
+        },
+        {
+          ref:"路加福音 2:4",
+          verse:"约瑟也从加利利的拿撒勒城上犹太去，到了大卫的城，名叫伯利恒，因他本是大卫一族一家的人。",
+          q:"约瑟为什么到伯利恒去？",
+          choices:["因为那里有海","因为天使在那里等他","因为他本是大卫一族一家的人","因为那里有学校"],
+          answer:2,
+          why:"约瑟属于大卫的家系，所以回到大卫的城伯利恒报名上册。"
+        },
+        {
+          ref:"路加福音 2:7",
+          verse:"就生了头胎的儿子，用布包起来，放在马槽里，因为客店里没有地方。",
+          q:"马利亚把小婴孩放在哪里？",
+          choices:["马槽里","摇篮里","船上","树上"],
+          answer:0,
+          why:"因为客店里没有地方，她用布把孩子包起来，放在马槽里。"
+        },
+        {
+          ref:"弥迦书 5:2",
+          verse:"伯利恒、以法他啊，你在犹大诸城中为小，将来必有一位从你那里出来，在以色列中为我作掌权的；他的根源从亘古，从太初就有。",
+          q:"先知弥迦说，将来有一位掌权的要从哪里出来？",
+          choices:["耶路撒冷","埃及","巴比伦","伯利恒"],
+          answer:3,
+          why:"弥迦书 5:2 预言掌权者从伯利恒出来；马太福音 2:6 也引用了这句经文。"
+        }
+      ]
+    },
+    {
+      id:"l3", name:"牧羊人的好消息", chapter:"路加福音 2 章",
+      scene:"scene-field", art:"shepherd", action:"跟着牧羊人去看那孩子",
+      actionText:"牧羊人听见天使的好消息，就急忙往伯利恒去。点一点小路，跟着他们走吧！",
+      questions:[
+        {
+          ref:"路加福音 2:8",
+          verse:"在伯利恒之野地里有牧羊的人，夜间按着更次看守羊群。",
+          q:"那天夜里，谁在野地里看守羊群？",
+          choices:["水手","牧羊的人","士兵","祭司"],
+          answer:1,
+          why:"路加福音 2:8 说，是牧羊的人夜间按着更次看守羊群。"
+        },
+        {
+          ref:"路加福音 2:11",
+          verse:"因今天在大卫的城里，为你们生了救主，就是主基督。",
+          q:"天使说，在大卫的城里生了谁？",
+          choices:["一位将军","一位工匠","一位法师","救主，就是主基督"],
+          answer:3,
+          why:"天使说：「为你们生了救主，就是主基督。」"
+        },
+        {
+          ref:"路加福音 2:12",
+          verse:"你们要看见一个婴孩，包着布，卧在马槽里，那就是记号了。",
+          q:"天使给牧羊人的记号是什么？",
+          choices:["一颗特别亮的星","一只白羊","婴孩包着布，卧在马槽里","一座新房子的门"],
+          answer:2,
+          why:"天使说，看见包着布、卧在马槽里的婴孩，那就是记号。"
+        },
+        {
+          ref:"路加福音 2:15",
+          verse:"牧羊的人彼此说：我们往伯利恒去，看看所成的事，就是主所指示我们的。",
+          q:"天使走后，牧羊人决定做什么？",
+          choices:["往伯利恒去看","留在野地里","回耶路撒冷","去见希律"],
+          answer:0,
+          why:"他们彼此说：「我们往伯利恒去，看看所成的事。」"
+        }
+      ]
+    },
+    {
+      id:"l4", name:"星星与博士", chapter:"马太福音 2 章",
+      scene:"scene-star", art:"star", action:"跟着星，献上礼物",
+      actionText:"博士们看见那星，就大大欢喜。点一点星星，跟着它走到小孩子那里。",
+      note:"经文小提醒：圣经只说「有几个博士从东方来」，并献上黄金、乳香、没药三样礼物；没有说正好三位博士，也没有说他们是君王。",
+      questions:[
+        {
+          ref:"马太福音 2:2",
+          verse:"那生下来作犹太人之王的在哪里？我们在东方看见他的星，特来拜他。",
+          q:"博士们在东方看见了什么，就来到耶路撒冷？",
+          choices:["一只鸽子","一道彩虹","他的星","火柱"],
+          answer:2,
+          why:"博士说：「我们在东方看见他的星，特来拜他。」"
+        },
+        {
+          ref:"马太福音 2:3",
+          verse:"希律王听见了，就心里不安；耶路撒冷合城的人也都不安。",
+          q:"希律王听见博士的话，心里怎样？",
+          choices:["不安","非常高兴","很困","毫不在乎"],
+          answer:0,
+          why:"经文说：「希律王听见了，就心里不安。」"
+        },
+        {
+          ref:"马太福音 2:11",
+          verse:"他们进了屋子，看见小孩子和他母亲马利亚，就俯伏拜那小孩子，揭开宝盒，拿黄金、乳香、没药为礼物献给他。",
+          q:"博士们献上哪三样礼物？",
+          choices:["面包、水、盐","鸽子、羊羔、牛","衣服、鞋子、帽子","黄金、乳香、没药"],
+          answer:3,
+          why:"他们献上黄金、乳香、没药（马太福音 2:11）。"
+        },
+        {
+          ref:"马太福音 2:12",
+          verse:"博士因为在梦中被主指示不要回去见希律，就从别的路回本地去了。",
+          q:"博士们没有回希律那里，他们怎么回家？",
+          choices:["照原路回去","从别的路回本地","留在伯利恒","逃到埃及"],
+          answer:1,
+          why:"他们在梦中被主指示，就从别的路回本地去了。"
+        }
+      ]
+    },
+    {
+      id:"l5", name:"逃往埃及与回家", chapter:"马太福音 2 章 · 路加福音 2 章",
+      scene:"scene-home", art:"home", action:"跟着约瑟回家拿撒勒",
+      actionText:"希律死后，约瑟带着孩子和马利亚回到以色列，住在拿撒勒。点一点小屋吧！",
+      note:"经文小提醒：圣经没有记载耶稣诞生的具体日期；12 月 25 日是后来教会约定庆祝圣诞的日子。",
+      questions:[
+        {
+          ref:"马太福音 2:13",
+          verse:"他们去后，有主的使者向约瑟梦中显现，说：起来！带着小孩子同他母亲逃往埃及，住在那里，等我吩咐你；因为希律必寻找小孩子，要除灭他。",
+          q:"天使在梦中吩咐约瑟带家人逃到哪里？",
+          choices:["埃及","耶路撒冷","加利利","巴比伦"],
+          answer:0,
+          why:"天使说：「带着小孩子同他母亲逃往埃及。」"
+        },
+        {
+          ref:"马太福音 2:20",
+          verse:"起来！带着小孩子和他母亲往以色列地去，因为要害小孩子性命的人已经死了。",
+          q:"希律死后，天使吩咐约瑟往哪里去？",
+          choices:["埃及深处","巴比伦","海上","以色列地"],
+          answer:3,
+          why:"天使说：「往以色列地去，因为要害小孩子性命的人已经死了。」"
+        },
+        {
+          ref:"马太福音 2:23",
+          verse:"到了一座城，名叫拿撒勒，就住在那里。这是要应验先知所说，他将称为拿撒勒人的话了。",
+          q:"约瑟一家最后住在哪座城？",
+          choices:["伯利恒","耶路撒冷","拿撒勒","埃及城"],
+          answer:2,
+          why:"经文说，他们「到了一座城，名叫拿撒勒，就住在那里」。"
+        },
+        {
+          ref:"路加福音 2:52",
+          verse:"耶稣的智慧和身量（或作：年纪），并神和人喜爱他的心，都一齐增长。",
+          q:"圣经说，耶稣渐渐长大时，什么一齐增长？",
+          choices:["钱财和名声","智慧、身量，并神和人喜爱他的心","力气和速度","朋友和礼物"],
+          answer:1,
+          why:"路加福音 2:52 说：「耶稣的智慧和身量，并神和人喜爱他的心，都一齐增长。」"
+        }
+      ]
+    }
+  ];
+
+  const DIFF = {
+    easy:{key:"easy",label:"轻松",hearts:5,timer:0,desc:"5 颗爱心 · 不限时"},
+    normal:{key:"normal",label:"标准",hearts:4,timer:45,desc:"4 颗爱心 · 每题 45 秒"},
+    hard:{key:"hard",label:"挑战",hearts:3,timer:25,desc:"3 颗爱心 · 每题 25 秒"}
+  };
+
+  const state = {
+    scene:"title", difficulty:"normal",
+    levelIndex:0, questionIndex:0,
+    score:0, levelStartScore:0,
+    hearts:4, wrongInLevel:0, totalWrong:0,
+    badges:[], locked:false, streak:0, lastRank:""
+  };
+
+  const app = document.getElementById("app");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion) document.body.classList.add("reduce");
+
+  const timers = [];
+  let tickId = null;
+  function later(fn,ms){ const id=setTimeout(fn,ms); timers.push(id); return id; }
+  function halt(){ timers.splice(0).forEach(clearTimeout); if(tickId){clearInterval(tickId);tickId=null;} }
+  function cfg(){ return DIFF[state.difficulty]; }
+  function level(){ return LEVELS[state.levelIndex]; }
+  function currentQ(){ return level().questions[state.questionIndex]; }
+  function clamp(n,a,b){ return Math.max(a,Math.min(b,n)); }
+  function on(id,ev,fn){ const n=document.getElementById(id); if(n) n.addEventListener(ev,fn); }
+
+  function readBest(){ try{ return Number(localStorage.getItem("christmas-star-best")||0); }catch(e){ return 0; } }
+  function writeBest(n){ try{ localStorage.setItem("christmas-star-best",String(n)); }catch(e){} }
+
+  /* ---------------- 音乐 ---------------- */
+  const audio = { ctx:null, enabled:false, unlocked:false, timer:null };
+  const MELODY = [
+    [60,1],[64,1],[67,2],[64,1],[67,1],[72,2],
+    [69,2],[67,1],[64,1],[62,2],[60,2],
+    [0,2],
+    [65,1],[69,1],[72,2],[69,1],[72,1],[76,2],
+    [74,2],[72,1],[69,1],[67,2],[65,2],
+    [0,2]
+  ];
+  function unlockAudio(){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    if(!audio.ctx) audio.ctx = new AC();
+    audio.unlocked = true;
+    audio.ctx.resume();
+  }
+  function midiToFreq(m){ return 440*Math.pow(2,(m-69)/12); }
+  function playTone(freq,dur,type,gain){
+    if(!audio.ctx||!audio.unlocked||!freq) return;
+    const t0=audio.ctx.currentTime;
+    const osc=audio.ctx.createOscillator();
+    const amp=audio.ctx.createGain();
+    osc.type=type; osc.frequency.value=freq;
+    amp.gain.setValueAtTime(.0001,t0);
+    amp.gain.exponentialRampToValueAtTime(gain,t0+.03);
+    amp.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+    osc.connect(amp); amp.connect(audio.ctx.destination);
+    osc.start(t0); osc.stop(t0+dur+.02);
+  }
+  function chime(f,d){ playTone(f||784,d||.3,"sine",.06); }
+  function chimeChord(){ chime(523,.4); later(()=>chime(659,.4),90); later(()=>chime(784,.5),180); }
+  function sadTone(){ playTone(220,.26,"triangle",.05); later(()=>playTone(185,.32,"triangle",.05),130); }
+  function stopMelody(){ if(audio.timer){clearTimeout(audio.timer);audio.timer=null;} }
+  function scheduleMelody(step){
+    if(!audio.enabled) return;
+    const pair=MELODY[step%MELODY.length];
+    if(pair[0]) playTone(midiToFreq(pair[0]),Math.min(1.3,pair[1]*.42),"triangle",.042);
+    audio.timer=setTimeout(()=>scheduleMelody(step+1),pair[1]*430);
+  }
+  function toggleMusic(){
+    unlockAudio();
+    audio.enabled=!audio.enabled;
+    stopMelody();
+    if(audio.enabled) scheduleMelody(0);
+    syncMusic();
+  }
+  function syncMusic(){
+    const b=document.getElementById("musicBtn");
+    if(!b) return;
+    b.textContent=audio.enabled?"暂停 ♪":"音乐 ♪";
+    b.setAttribute("aria-pressed",audio.enabled?"true":"false");
+    b.setAttribute("aria-label",audio.enabled?"暂停音乐":"播放音乐");
+  }
+
+  /* ---------------- 画面效果 ---------------- */
+  function starSVG(){ return '<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,3 62,36 96,36 68,56 78,90 50,70 22,90 32,56 4,36 38,36" fill="currentColor"/></svg>'; }
+  function heartSVG(){ return '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="currentColor"/></svg>'; }
+
+  function burst(x,y,n){
+    if(reduceMotion) return;
+    const layer=document.getElementById("confetti");
+    if(!layer) return;
+    const colors=["#ffe08a","#fff8ee","#e05c5c","#54c99b","#8fc8ff","#ffb3d1"];
+    for(let i=0;i<(n||16);i+=1){
+      const b=document.createElement("i");
+      b.className="bit";
+      b.style.left=x+"px"; b.style.top=y+"px";
+      b.style.background=colors[i%colors.length];
+      b.style.width=(6+Math.random()*8)+"px";
+      b.style.height=(6+Math.random()*8)+"px";
+      b.style.borderRadius=Math.random()>.5?"50%":"2px";
+      b.style.animationDuration=(.9+Math.random()*.9)+"s";
+      b.style.animationDelay=(Math.random()*.18)+"s";
+      layer.appendChild(b);
+      later(()=>b.remove(),2200);
+    }
+  }
+  function floatText(x,y,text){
+    const el=document.createElement("div");
+    el.className="floater"; el.textContent=text;
+    el.style.left=x+"px"; el.style.top=y+"px";
+    document.body.appendChild(el);
+    later(()=>el.remove(),820);
+  }
+  function bumpScore(n,ev){
+    state.score+=n;
+    const el=document.getElementById("score");
+    if(el){
+      el.textContent=String(state.score);
+      const pill=el.closest(".pill");
+      if(pill){pill.classList.remove("pop");void pill.offsetWidth;pill.classList.add("pop");}
+    }
+    const x=ev&&ev.clientX?ev.clientX:window.innerWidth/2;
+    const y=ev&&ev.clientY?ev.clientY:window.innerHeight/2;
+    floatText(x,y,"+"+n+" ★");
+    burst(x,y,14);
+  }
+  function renderHearts(){
+    const el=document.getElementById("hearts");
+    if(!el) return;
+    const max=cfg().hearts;
+    let s="";
+    for(let i=0;i<max;i+=1) s+='<span class="'+(i<state.hearts?"":"off")+'">'+heartSVG()+"</span>";
+    el.innerHTML=s;
+  }
+
+  /* ---------------- SVG 插画 ---------------- */
+  function artSVG(kind){
+    if(kind==="angel"){
+      return '<svg viewBox="0 0 520 300" role="img" aria-label="天使向马利亚报喜">'+
+        '<rect width="520" height="300" fill="#263c5e"/>'+
+        '<circle cx="400" cy="62" r="34" fill="#ffe7a8" opacity=".35"/>'+
+        '<polygon points="400,12 410,46 446,46 418,66 428,100 400,80 372,100 382,66 354,46 390,46" fill="#ffd76a"/>'+
+        '<ellipse cx="400" cy="140" rx="58" ry="76" fill="#fff4dc"/>'+
+        '<path d="M344 110 Q400 66 456 110 L470 210 Q400 176 330 210 Z" fill="#f2e6c8"/>'+
+        '<circle cx="400" cy="136" r="24" fill="#eec49b"/>'+
+        '<path d="M374 128 Q400 100 426 128 L422 118 Q400 98 378 118 Z" fill="#8b6a46"/>'+
+        '<path d="M352 112 Q400 78 448 112 Q424 96 400 96 Q376 96 352 112 Z" fill="#cfe8f5" opacity=".9"/>'+
+        '<path d="M330 92 Q306 118 330 146 Q344 122 330 92 M470 92 Q494 118 470 146 Q456 122 470 92" fill="#eaf6ff"/>'+
+        '<rect x="0" y="248" width="520" height="52" fill="#3f5a54"/>'+
+        '<rect x="86" y="180" width="132" height="70" fill="#d7c4a3"/><polygon points="74,180 152,128 230,180" fill="#79543c"/>'+
+        '<rect x="138" y="210" width="28" height="40" fill="#5b3c28"/>'+
+        '<circle cx="152" cy="196" r="13" fill="#eec49b"/><path d="M136 210 Q152 198 168 210 L164 236 L140 236 Z" fill="#7b9fc4"/>'+
+        '<text x="260" y="286" text-anchor="middle" font-size="18" fill="#ffe7a8" font-family="serif">马利亚，不要怕！</text>'+
+      '</svg>';
+    }
+    if(kind==="manger"){
+      return '<svg viewBox="0 0 520 300" role="img" aria-label="伯利恒的马槽">'+
+        '<rect width="520" height="300" fill="#3a3550"/>'+
+        '<circle cx="420" cy="58" r="30" fill="#ffe7a8" opacity=".4"/>'+
+        '<rect x="0" y="196" width="520" height="104" fill="#6e5238"/>'+
+        '<path d="M40 196 L112 92 L184 196 Z" fill="#8d6946"/><path d="M330 196 L402 92 L474 196 Z" fill="#8d6946"/>'+
+        '<rect x="150" y="180" width="230" height="76" rx="10" fill="#d1a15f"/>'+
+        '<path d="M150 196 Q265 226 380 196" fill="none" stroke="#a2703c" stroke-width="7"/>'+
+        '<rect x="166" y="248" width="14" height="26" fill="#7b522e"/><rect x="350" y="248" width="14" height="26" fill="#7b522e"/>'+
+        '<ellipse cx="265" cy="178" rx="58" ry="34" fill="#fff5e2" opacity=".92"/>'+
+        '<circle cx="265" cy="150" r="19" fill="#f3c99f"/>'+
+        '<path d="M246 160 Q265 148 284 160 L280 180 L250 180 Z" fill="#f6e9cf"/>'+
+        '<ellipse cx="265" cy="122" rx="44" ry="16" fill="#ffe7a8" opacity=".55"/>'+
+        '<circle cx="92" cy="176" r="17" fill="#eec49b"/><path d="M74 192 Q92 178 110 192 L106 220 L78 220 Z" fill="#3f6b6b"/>'+
+        '<circle cx="430" cy="176" r="17" fill="#eec49b"/><path d="M412 192 Q430 178 448 192 L444 220 L416 220 Z" fill="#8d5b5b"/>'+
+        '<text x="260" y="288" text-anchor="middle" font-size="18" fill="#ffe7a8" font-family="serif">用布包起来，放在马槽里</text>'+
+      '</svg>';
+    }
+    if(kind==="shepherd"){
+      return '<svg viewBox="0 0 520 300" role="img" aria-label="牧羊人夜间看守羊群">'+
+        '<rect width="520" height="300" fill="#173a52"/>'+
+        '<circle cx="80" cy="54" r="3" fill="#fff"/><circle cx="160" cy="38" r="2" fill="#fff"/><circle cx="300" cy="60" r="2" fill="#fff"/><circle cx="480" cy="44" r="3" fill="#fff"/>'+
+        '<polygon points="430,16 440,44 470,44 446,62 455,92 430,74 405,92 414,62 390,44 420,44" fill="#ffd76a"/>'+
+        '<rect x="0" y="206" width="520" height="94" fill="#3f7350"/>'+
+        '<circle cx="196" cy="154" r="16" fill="#eec49b"/><path d="M178 170 Q196 158 214 170 L210 210 L182 210 Z" fill="#d8c79e"/>'+
+        '<line x1="172" y1="150" x2="172" y2="226" stroke="#8a663a" stroke-width="4"/>'+
+        '<path d="M240 210 q14 -26 30 0 q14 -26 30 0 q14 -26 30 0 l0 26 l-90 0 Z" fill="#fdf6e8"/>'+
+        '<circle cx="252" cy="208" r="10" fill="#fdf6e8"/><circle cx="286" cy="208" r="10" fill="#fdf6e8"/>'+
+        '<path d="M340 216 q12 -22 26 0 q12 -22 26 0 l0 22 l-52 0 Z" fill="#e9e0cd"/>'+
+        '<circle cx="350" cy="214" r="8" fill="#e9e0cd"/><circle cx="374" cy="214" r="8" fill="#e9e0cd"/>'+
+        '<text x="260" y="284" text-anchor="middle" font-size="18" fill="#ffe7a8" font-family="serif">今天为你们生了救主</text>'+
+      '</svg>';
+    }
+    if(kind==="star"){
+      return '<svg viewBox="0 0 520 300" role="img" aria-label="博士们看见他的星">'+
+        '<rect width="520" height="300" fill="#20294b"/>'+
+        '<circle cx="270" cy="76" r="52" fill="#ffe7a8" opacity=".14"/>'+
+        '<polygon points="270,14 284,58 330,58 294,84 307,128 270,102 233,128 246,84 210,58 256,58" fill="#ffd76a"/>'+
+        '<rect x="0" y="212" width="520" height="88" fill="#6b5545"/>'+
+        '<rect x="60" y="168" width="92" height="46" fill="#d2b78d"/><polygon points="48,168 106,124 164,168" fill="#7b5540"/>'+
+        '<circle cx="252" cy="188" r="15" fill="#eec49b"/><path d="M234 204 Q252 190 270 204 L266 238 L238 238 Z" fill="#7d4a6b"/>'+
+        '<rect x="272" y="214" width="24" height="18" rx="3" fill="#e6c163"/>'+
+        '<circle cx="320" cy="190" r="14" fill="#d8a77f"/><path d="M304 206 Q320 194 336 206 L332 238 L308 238 Z" fill="#3f6b6b"/>'+
+        '<rect x="338" y="216" width="22" height="16" rx="3" fill="#d9a25a"/>'+
+        '<circle cx="386" cy="192" r="13" fill="#eec49b"/><path d="M372 206 Q386 196 400 206 L396 238 L376 238 Z" fill="#8d5b5b"/>'+
+        '<rect x="402" y="216" width="20" height="16" rx="3" fill="#c9c1b0"/>'+
+        '<text x="260" y="284" text-anchor="middle" font-size="18" fill="#ffe7a8" font-family="serif">黄金 · 乳香 · 没药</text>'+
+      '</svg>';
+    }
+    if(kind==="home"){
+      return '<svg viewBox="0 0 520 300" role="img" aria-label="约瑟一家住在拿撒勒">'+
+        '<rect width="520" height="300" fill="#293b60"/>'+
+        '<circle cx="430" cy="58" r="34" fill="#ffe7a8" opacity=".25"/>'+
+        '<rect x="0" y="212" width="520" height="88" fill="#9b7651"/>'+
+        '<path d="M20 212 Q160 176 300 212 T520 212" fill="none" stroke="#d2ae78" stroke-width="6" opacity=".6"/>'+
+        '<rect x="196" y="140" width="140" height="74" fill="#e2c8a0"/><polygon points="182,140 266,86 350,140" fill="#8b5c44"/>'+
+        '<rect x="250" y="176" width="32" height="38" fill="#5b3c28"/><rect x="212" y="158" width="22" height="22" fill="#ffe7a8"/><rect x="298" y="158" width="22" height="22" fill="#ffe7a8"/>'+
+        '<circle cx="112" cy="182" r="15" fill="#eec49b"/><path d="M94 198 Q112 186 130 198 L126 228 L98 228 Z" fill="#3f6b6b"/>'+
+        '<circle cx="150" cy="188" r="12" fill="#eec49b"/><path d="M136 200 Q150 190 164 200 L160 228 L140 228 Z" fill="#d8c79e"/>'+
+        '<line x1="92" y1="180" x2="92" y2="232" stroke="#8a663a" stroke-width="3"/>'+
+        '<text x="266" y="286" text-anchor="middle" font-size="18" fill="#ffe7a8" font-family="serif">到了一座城，名叫拿撒勒</text>'+
+      '</svg>';
+    }
+    return "";
+  }
+
+  /* ---------------- 页面模板 ---------------- */
+  function titleHTML(){
+    const best=readBest();
+    const diffs=Object.values(DIFF).map(d=>'<button type="button" class="diff'+(d.key===state.difficulty?" on":"")+'" data-diff="'+d.key+'">'+d.label+"</button>").join("");
+    return '<div class="title-wrap"><div class="title-card">'+
+      '<button type="button" class="music" id="musicBtn">音乐 ♪</button>'+
+      '<div class="star-wrap"><div class="rays"></div>'+starSVG()+"</div>"+
+      '<p class="eyebrow">圣经知识闯关 · 儿童版</p>'+
+      "<h1>圣诞寻星记</h1>"+
+      '<p class="lede">跟着星星走过圣诞故事，五关闯完，收集你的星光徽章！</p>'+
+      '<blockquote class="scripture"><p>「因今天在大卫的城里，为你们生了救主，就是主基督。」</p><footer>路加福音 2:11</footer></blockquote>'+
+      '<div class="difficulty"><span>选择难度</span><div class="diff-row">'+diffs+'</div>'+
+      '<div class="diff-note" id="diffNote">'+cfg().desc+'</div></div>'+
+      '<button type="button" class="btn" id="startBtn">开始寻星</button>'+
+      '<p class="small" style="margin-top:14px">每题可以点「看经文」找答案；答对得 ★，答错会少一颗爱心。<br>经文引自圣经和合本（CUVS），题目只考经文明确记载的事。'+(best?"<br>最高纪录："+best+" 星光":"")+"</p>"+
+      "</div>"+
+      '<svg class="pine-row" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">'+
+      '<polygon points="0,160 90,28 180,160" fill="#2f6b52"/><polygon points="120,160 220,48 320,160" fill="#3e8162"/>'+
+      '<polygon points="880,160 980,48 1080,160" fill="#3e8162"/><polygon points="1010,160 1110,28 1210,160" fill="#2f6b52"/>'+
+      "</svg></div>";
+  }
+
+  function shell(inner,sceneClass){
+    return '<div class="game"><header class="topbar">'+
+      '<div class="brand">圣诞寻星记</div>'+
+      '<div class="level-dots" aria-label="关卡进度">'+LEVELS.map((l,i)=>'<i class="'+(i<state.levelIndex?"done":i===state.levelIndex?"on":"")+'"></i>').join("")+'</div>'+
+      '<div class="spacer"></div>'+
+      '<div class="pill" title="收集星光">★ <b id="score">'+state.score+'</b></div>'+
+      '<div class="pill" title="剩余爱心"><span class="hearts" id="hearts"></span></div>'+
+      '<button type="button" class="music" id="musicBtn">音乐 ♪</button>'+
+      '</header><main class="stage '+(sceneClass||"")+'" id="stage">'+inner+"</main></div>";
+  }
+
+  function prologueHTML(){
+    return '<div class="reading"><p class="eyebrow">序章 · 路加福音 2 章</p><h2>一颗特别的星</h2>'+
+      '<p>很久以前，天使带着好消息来到马利亚面前；约瑟在梦中听见主的声音。约瑟和马利亚走到伯利恒，小耶稣就出生在那里。</p>'+
+      '<p class="scripture">「因今天在大卫的城里，为你们生了救主，就是主基督。」</p>'+
+      '<p class="ref small">路加福音 2:11</p>'+
+      '<p class="small">五关会依次讲：天使报喜 → 伯利恒之旅 → 牧羊人的好消息 → 星星与博士 → 逃往埃及与回家。<br>答对 +2 星光；连对 3 题还会补回一颗爱心。每关全对另有奖励，闯完五关还有通关礼！</p>'+
+      '<button type="button" class="btn" id="goLevel">出发，去看那颗星</button></div>';
+  }
+
+  function quizHTML(){
+    const lv=level(), q=currentQ();
+    const choices=q.choices.map((c,i)=>'<button type="button" class="choice" data-choice="'+i+'"><span class="key">'+("ABCD"[i])+"</span><span>"+c+"</span></button>").join("");
+    const timer=cfg().timer? '<div class="timerbar" id="timerbar"><i id="timerfill"></i></div>':"";
+    const inner='<div class="quiz-body">'+
+      '<div class="quiz-head"><div><p class="eyebrow">第 '+(state.levelIndex+1)+" 关 · "+lv.name+'</p><h2>'+lv.name+"</h2></div>"+
+      '<div class="qcount">第 '+(state.questionIndex+1)+" / "+lv.questions.length+" 题</div></div>"+
+      timer+
+      '<div class="versebar" id="verseBox" hidden><div class="tag">经文</div><div><p class="scripture" id="verseText"></p><p class="ref" id="verseRef"></p></div></div>'+
+      '<button type="button" class="btn ghost verse-toggle" id="verseBtn">📖 看经文提示</button>'+
+      '<div class="question-box"><span class="qtag">问题</span><p class="qtext" id="qtext">'+q.q+'</p></div>'+
+      '<div class="choices" id="choices">'+choices+"</div>"+
+      '<div class="quiz-foot small">答错会少一颗爱心，但会立刻告诉你经文答案。</div>'+
+      '</div>';
+    return shell(inner,"scene-quiz");
+  }
+
+  function sceneHTML(){
+    const lv=level();
+    return '<div class="scene-card">'+
+      '<div><p class="eyebrow">第 '+(state.levelIndex+1)+" 关 · "+lv.chapter+'</p><h2>'+lv.name+"</h2></div>"+
+      '<div class="scene-art" id="sceneArt">'+artSVG(lv.art)+"</div>"+
+      '<p class="scene-copy">'+lv.actionText+"</p>"+
+      (lv.note?'<p class="scene-note">'+lv.note+"</p>":"")+
+      '<div><button type="button" class="action-star" id="actionStar" aria-label="'+lv.action+'">'+starSVG()+"</button>"+
+      '<p class="small" style="color:#ffe7a8">'+lv.action+"</p>"+
+      '<div id="sceneNext"></div></div>'+
+      "</div>";
+  }
+
+  function endingHTML(){
+    const max=LEVELS.length*4*2+LEVELS.length*8+20;
+    const perfect=state.totalWrong===0;
+    let rank,rankLine;
+    if(state.score>=Math.round(max*.85)){ rank="圣诞之星"; rankLine="你把圣诞故事记得又准又牢，真了不起！"; }
+    else if(state.score>=Math.round(max*.55)){ rank="闪耀小星"; rankLine="你已经认出好多经文，继续加油！"; }
+    else { rank="成长小星"; rankLine="每一次尝试都让你更认识这个故事，很棒！"; }
+    state.lastRank=rank;
+    const best=Math.max(readBest(),state.score); writeBest(best);
+    const badges=state.badges.map(id=>{const l=LEVELS.find(x=>x.id===id);return "<span>★ "+(l?l.name:id)+"</span>";}).join("");
+    return '<div class="ending"><div class="art">'+artSVG("star")+"</div>"+
+      '<div class="ending-copy"><p class="eyebrow">闯关完成</p><h2>'+rank+"</h2>"+
+      '<p class="scripture keyverse">「在至高之处荣耀归与神！在地上平安归与他所喜悦的人！」</p>'+
+      '<p class="small">路加福音 2:14</p>'+
+      '<p>'+rankLine+"</p>"+
+      '<div class="score-hero"><b>'+state.score+"</b><div>星光 · 最高纪录 "+best+"</div></div>"+
+      '<p class="small">关卡徽章 '+state.badges.length+" / "+LEVELS.length+"　·　答错 "+state.totalWrong+" 题　·　剩余爱心 "+state.hearts+"</p>"+
+      '<div class="badge-grid">'+(badges||"<span>还没有徽章</span>")+"</div>"+
+      (perfect?'<p class="badge-line" style="color:#7a4a12;border-color:#c99334">🌟 全对小天使 · 额外奖励 +10</p>':"")+
+      '<button type="button" class="btn" id="replay">再玩一次</button>'+
+      '<p class="small" style="margin-top:10px">经文引自圣经和合本（CUVS）。圣经没有记载耶稣诞生的具体日期；12 月 25 日是后来教会约定庆祝圣诞的日子。</p>'+
+      "</div></div>";
+  }
+
+  /* ---------------- 流程 ---------------- */
+  function setScene(name){
+    halt();
+    state.scene=name;
+    render();
+  }
+  function render(){
+    document.body.dataset.scene=state.scene;
+    let html;
+    if(state.scene==="title") html=titleHTML();
+    else if(state.scene==="prologue") html=shell(prologueHTML());
+    else if(state.scene==="quiz") html=quizHTML();
+    else if(state.scene==="scene") html=shell(sceneHTML(),level().scene);
+    else if(state.scene==="ending") html=endingHTML();
+    app.innerHTML=html;
+    renderHearts();
+    syncMusic();
+    bindScene();
+  }
+  function bindScene(){
+    on("musicBtn","click",toggleMusic);
+    if(state.scene==="title"){
+      document.querySelectorAll("[data-diff]").forEach(b=>b.addEventListener("click",()=>{
+        state.difficulty=b.dataset.diff;
+        render();
+      }));
+      on("startBtn","click",()=>{
+        unlockAudio();
+        state.score=0; state.levelIndex=0; state.questionIndex=0;
+        state.hearts=cfg().hearts; state.wrongInLevel=0; state.totalWrong=0;
+        state.badges=[]; state.streak=0;
+        setScene("prologue");
+      });
+    }
+    if(state.scene==="prologue") on("goLevel","click",()=>startLevel(0));
+    if(state.scene==="quiz") bindQuiz();
+    if(state.scene==="scene") bindLevelScene();
+    if(state.scene==="ending") on("replay","click",()=>{ state.score=0;state.badges=[];state.totalWrong=0;state.levelIndex=0;setScene("title"); });
+  }
+  function startLevel(i){
+    state.levelIndex=i;
+    state.questionIndex=0;
+    state.levelStartScore=state.score;
+    state.hearts=cfg().hearts;
+    state.wrongInLevel=0;
+    state.streak=0;
+    setScene("quiz");
+  }
+  function bindQuiz(){
+    document.querySelectorAll("[data-choice]").forEach(b=>b.addEventListener("click",e=>choose(Number(b.dataset.choice),e)));
+    on("verseBtn","click",()=>{
+      const box=document.getElementById("verseBox");
+      if(!box) return;
+      box.hidden=!box.hidden;
+      const q=currentQ();
+      document.getElementById("verseText").textContent=q.verse;
+      document.getElementById("verseRef").textContent=q.ref;
+      const btn=document.getElementById("verseBtn");
+      if(btn) btn.textContent=box.hidden?"📖 看经文提示":"📕 收起经文";
+    });
+    if(cfg().timer) startTick();
+  }
+  function startTick(){
+    clearInterval(tickId);
+    let left=cfg().timer;
+    const bar=document.getElementById("timerbar");
+    const fill=document.getElementById("timerfill");
+    const paint=()=>{
+      if(!fill||!bar) return;
+      const pct=clamp(left/cfg().timer*100,0,100);
+      fill.style.width=pct+"%";
+      bar.classList.toggle("low",left<=10);
+    };
+    paint();
+    tickId=setInterval(()=>{
+      if(state.locked) return;
+      left-=1; paint();
+      if(left<=0){ clearInterval(tickId);tickId=null;answer(false,-1,true); }
+    },1000);
+  }
+  function choose(i,ev){
+    if(state.locked) return;
+    answer(i===currentQ().answer,i,false,ev);
+  }
+  function answer(ok,i,timedOut,ev){
+    if(state.locked) return;
+    state.locked=true;
+    if(tickId){clearInterval(tickId);tickId=null;}
+    let heartBack=false;
+    const q=currentQ();
+    const stage=document.getElementById("stage");
+    document.querySelectorAll("[data-choice]").forEach((b,idx)=>{
+      b.disabled=true;
+      if(idx===q.answer) b.classList.add("correct");
+      else if(idx===i) b.classList.add("wrong");
+      else b.classList.add("dim");
+    });
+    const box=document.getElementById("verseBox");
+    if(box){ box.hidden=false; document.getElementById("verseText").textContent=q.verse; document.getElementById("verseRef").textContent=q.ref; }
+    const vb=document.getElementById("verseBtn"); if(vb) vb.hidden=true;
+    const bar=document.getElementById("timerbar"); if(bar) bar.hidden=true;
+
+    if(ok){
+      state.streak+=1;
+      bumpScore(2,ev);
+      chime(740+Math.random()*140,.26);
+      if(state.streak>0&&state.streak%3===0&&state.hearts<cfg().hearts){
+        state.hearts+=1; heartBack=true; renderHearts(); later(()=>chime(1040,.34),160);
+      }
+    }else{
+      state.hearts-=1; state.totalWrong+=1; state.wrongInLevel+=1; state.streak=0;
+      renderHearts();
+      sadTone();
+      if(stage){stage.classList.remove("shake");void stage.offsetWidth;stage.classList.add("shake");}
+    }
+    showFeedback(ok,i,timedOut,heartBack);
+  }
+  function showFeedback(ok,i,timedOut,heartBack){
+    const q=currentQ();
+    const stage=document.getElementById("stage");
+    if(!stage) return;
+    const ov=document.createElement("div");
+    ov.className="overlay";
+    const prize=ok?(heartBack?"答对啦！连对三题，爱心补回一颗！+2 ★":"答对啦！+2 ★"):(timedOut?"时间到啦，少一颗爱心。":"再想一想，少一颗爱心。");
+    const choices=q.choices.map((c,idx)=>("ABCD"[idx])+". "+c).join("　");
+    ov.innerHTML='<div class="overlay-card"><p class="big">'+(ok?"⭐":"🎁")+"</p>"+
+      '<h2>'+(ok?"真棒！":"没关系，看经文")+"</h2>"+
+      '<p><strong>'+prize+"</strong></p>"+
+      '<p class="scripture" style="font-size:17px">'+q.verse+"</p>"+
+      '<p class="small">'+q.ref+"</p>"+
+      '<p class="small">'+q.why+"</p>"+
+      '<p class="small">正确答案：'+("ABCD"[q.answer])+" · "+q.choices[q.answer]+"</p>"+
+      '<button type="button" class="btn" id="fbNext">'+(ok?"下一题":"记住了，继续")+" →</button>"+
+      (state.hearts<=0?'<button type="button" class="btn ghost" id="fbRetry">重试本关</button>':"")+
+      "</div>";
+    stage.appendChild(ov);
+    on("fbNext","click",()=>{
+      if(state.hearts<=0){ retryLevel(); return; }
+      nextQuestion();
+    });
+    on("fbRetry","click",retryLevel);
+  }
+  function nextQuestion(){
+    const lv=level();
+    state.questionIndex+=1;
+    state.locked=false;
+    if(state.questionIndex>=lv.questions.length) setScene("scene");
+    else { const st=document.getElementById("stage"); if(st) st.classList.remove("shake"); render(); }
+  }
+  function retryLevel(){
+    state.score=state.levelStartScore;
+    state.hearts=cfg().hearts;
+    state.wrongInLevel=0;
+    state.questionIndex=0;
+    state.streak=0;
+    state.locked=false;
+    render();
+  }
+  function bindLevelScene(){
+    on("actionStar","click",e=>{
+      const lv=level();
+      const btn=document.getElementById("actionStar");
+      if(btn) btn.disabled=true;
+      if(!state.badges.includes(lv.id)) state.badges.push(lv.id);
+      bumpScore(3+(state.wrongInLevel===0?5:0),e);
+      chimeChord();
+      const art=document.getElementById("sceneArt");
+      if(art) art.style.filter="drop-shadow(0 0 22px rgba(255,224,138,.9))";
+      const slot=document.getElementById("sceneNext");
+      if(slot){
+        slot.innerHTML='<p class="badge-line">★ 获得徽章：'+lv.name+"</p>"+
+          '<button type="button" class="btn" id="sceneGo">'+(state.levelIndex===LEVELS.length-1?"看看我的成绩":"下一关")+" →</button>";
+        on("sceneGo","click",()=>{
+          if(state.levelIndex===LEVELS.length-1){
+            state.score+=10+(state.totalWrong===0?10:0);
+            setScene("ending");
+          }else startLevel(state.levelIndex+1);
+        });
+      }
+    });
+  }
+
+  /* ---------------- 星空与雪花 ---------------- */
+  function makeStarfield(){
+    const el=document.getElementById("starfield");
+    const bits=[];
+    const w=window.innerWidth,h=window.innerHeight;
+    for(let i=0;i<90;i+=1){
+      const x=Math.floor(Math.random()*w),y=Math.floor(Math.random()*h*.9);
+      const blur=Math.random()>.86?1:0;
+      const a=(.28+Math.random()*.65).toFixed(2);
+      bits.push(x+"px "+y+"px 0 "+blur+"px rgba(255,255,255,"+a+")");
+    }
+    el.style.boxShadow=bits.join(",");
+    const tw=document.getElementById("twinkles");
+    if(tw){
+      tw.innerHTML="";
+      for(let i=0;i<22;i+=1){
+        const s=document.createElement("i");
+        s.className="tw";
+        s.style.left=(Math.random()*100).toFixed(1)+"%";
+        s.style.top=(Math.random()*85).toFixed(1)+"%";
+        s.style.animationDelay=(-Math.random()*3.6).toFixed(2)+"s";
+        tw.appendChild(s);
+      }
+    }
+  }
+  const flakes=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.6+.6,s:Math.random()*28+12,w:Math.random()*.8+.2}));
+  function drawSnow(time){
+    const canvas=document.getElementById("snow");
+    const ctx=canvas.getContext("2d");
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    const w=window.innerWidth,h=window.innerHeight;
+    if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){
+      canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);
+    }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle="#fff";
+    const sec=(time||0)/1000;
+    flakes.forEach(f=>{
+      const y=reduceMotion?f.y*h:((f.y+(sec*f.s)/h)%1)*h;
+      const x=f.x*w+(reduceMotion?0:Math.sin(sec*f.w+f.y*8)*14);
+      ctx.globalAlpha=.16+f.r/5;
+      ctx.beginPath();ctx.arc(x,y,f.r,0,Math.PI*2);ctx.fill();
+    });
+    if(!reduceMotion) requestAnimationFrame(drawSnow);
+  }
+
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Enter"&&e.target.tagName!=="BUTTON"){
+      const b=document.querySelector('#startBtn,#goLevel,#fbNext,#sceneGo,#replay');
+      if(b){e.preventDefault();b.click();}
+    }
+    if(["1","2","3","4"].includes(e.key)&&state.scene==="quiz"&&!state.locked){
+      const b=document.querySelector('[data-choice="'+(Number(e.key)-1)+'"]');
+      if(b) b.click();
+    }
+  });
+
+  makeStarfield();
+  window.addEventListener("resize",makeStarfield);
+  requestAnimationFrame(drawSnow);
+  render();
+  </script>
+</body>
+</html>
